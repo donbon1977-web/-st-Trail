@@ -1,0 +1,225 @@
+import { useState, useMemo, useEffect } from 'react';
+import { PlusCircle, DollarSign, Wallet } from 'lucide-react';
+
+// Main App Component
+export default function App() {
+  const [incomeItems, setIncomeItems] = useState(() => {
+    return JSON.parse(localStorage.getItem("incomeItems")) || [
+      { id: 1, category: 'Salary', budgeted: 3500, actual: 3500 },
+      { id: 2, category: 'Freelance Work', budgeted: 500, actual: 250 },
+    ];
+  });
+
+  const [expenseItems, setExpenseItems] = useState(() => {
+    return JSON.parse(localStorage.getItem("expenseItems")) || [
+      { id: 1, category: 'Rent/Mortgage', budgeted: 1500, actual: 1500 },
+      { id: 2, category: 'Groceries', budgeted: 400, actual: 450 },
+      { id: 3, category: 'Utilities', budgeted: 150, actual: 125 },
+      { id: 4, category: 'Transportation', budgeted: 200, actual: 180 },
+      { id: 5, category: 'Savings', budgeted: 300, actual: 300 },
+      { id: 6, category: 'Entertainment', budgeted: 100, actual: 150 },
+      { id: 7, category: 'Subscriptions', budgeted: 50, actual: 50 },
+    ];
+  });
+
+  // Save to localStorage whenever incomeItems or expenseItems change
+  useEffect(() => {
+    localStorage.setItem("incomeItems", JSON.stringify(incomeItems));
+  }, [incomeItems]);
+
+  useEffect(() => {
+    localStorage.setItem("expenseItems", JSON.stringify(expenseItems));
+  }, [expenseItems]);
+
+  const handleIncomeChange = (id, field, value) => {
+    setIncomeItems(prevItems =>
+      prevItems.map(item =>
+        item.id === id ? { ...item, [field]: value } : item
+      )
+    );
+  };
+
+  const handleExpenseChange = (id, field, value) => {
+    setExpenseItems(prevItems =>
+      prevItems.map(item =>
+        item.id === id ? { ...item, [field]: value } : item
+      )
+    );
+  };
+
+  const addIncomeItem = () => {
+    setIncomeItems(prevItems => [
+      ...prevItems,
+      { id: Date.now(), category: '', budgeted: 0, actual: 0 },
+    ]);
+  };
+
+  const addExpenseItem = () => {
+    setExpenseItems(prevItems => [
+      ...prevItems,
+      { id: Date.now(), category: '', budgeted: 0, actual: 0 },
+    ]);
+  };
+
+  const incomeTotals = useMemo(() => {
+    return {
+      budgeted: incomeItems.reduce((acc, item) => acc + (Number(item.budgeted) || 0), 0),
+      actual: incomeItems.reduce((acc, item) => acc + (Number(item.actual) || 0), 0),
+    };
+  }, [incomeItems]);
+
+  const expenseTotals = useMemo(() => {
+    return {
+      budgeted: expenseItems.reduce((acc, item) => acc + (Number(item.budgeted) || 0), 0),
+      actual: expenseItems.reduce((acc, item) => acc + (Number(item.actual) || 0), 0),
+    };
+  }, [expenseItems]);
+
+  const netIncome = useMemo(() => {
+    return {
+      budgeted: incomeTotals.budgeted - expenseTotals.budgeted,
+      actual: incomeTotals.actual - expenseTotals.actual,
+    };
+  }, [incomeTotals, expenseTotals]);
+
+  const formatCurrency = (amount) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'USD',
+    }).format(amount);
+  };
+
+  return (
+    <div className="min-h-screen bg-gray-100 p-4 md:p-8 font-sans antialiased">
+      <div className="max-w-4xl mx-auto bg-white shadow-xl rounded-2xl overflow-hidden p-6 md:p-10">
+        <h1 className="text-3xl md:text-4xl font-extrabold text-gray-900 mb-6 text-center">
+          Monthly Budget Tracker
+        </h1>
+
+        <BudgetSection
+          title="Income"
+          icon={<DollarSign className="text-green-600" />}
+          items={incomeItems}
+          totals={incomeTotals}
+          handleChange={handleIncomeChange}
+          addItem={addIncomeItem}
+          isIncome={true}
+          formatCurrency={formatCurrency}
+        />
+
+        <BudgetSection
+          title="Expenses"
+          icon={<Wallet className="text-red-600" />}
+          items={expenseItems}
+          totals={expenseTotals}
+          handleChange={handleExpenseChange}
+          addItem={addExpenseItem}
+          isIncome={false}
+          formatCurrency={formatCurrency}
+        />
+
+        {/* Summary Section */}
+        <div className="bg-gray-50 border border-gray-200 rounded-xl p-6 mt-8 shadow-sm">
+          <h2 className="text-2xl font-bold text-gray-800 mb-4">Summary</h2>
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-center">
+            <div className="p-4 bg-white border border-gray-200 rounded-lg shadow">
+              <p className="text-sm text-gray-500 font-semibold">Budgeted Net Income</p>
+              <p className={`mt-1 text-xl font-bold ${netIncome.budgeted >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                {formatCurrency(netIncome.budgeted)}
+              </p>
+            </div>
+            <div className="p-4 bg-white border border-gray-200 rounded-lg shadow">
+              <p className="text-sm text-gray-500 font-semibold">Actual Net Income</p>
+              <p className={`mt-1 text-xl font-bold ${netIncome.actual >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                {formatCurrency(netIncome.actual)}
+              </p>
+            </div>
+            <div className="p-4 bg-white border border-gray-200 rounded-lg shadow col-span-2 md:col-span-1">
+              <p className="text-sm text-gray-500 font-semibold">Net Difference</p>
+              <p className={`mt-1 text-xl font-bold ${netIncome.actual - netIncome.budgeted >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                {formatCurrency(netIncome.actual - netIncome.budgeted)}
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Reusable Budget Section Component
+function BudgetSection({ title, icon, items, totals, handleChange, addItem, isIncome, formatCurrency }) {
+  return (
+    <div className="mt-8">
+      <div className="flex items-center space-x-3 mb-4">
+        {icon}
+        <h2 className="text-2xl font-bold text-gray-800">{title}</h2>
+      </div>
+      <div className="overflow-x-auto rounded-lg shadow border border-gray-200">
+        <table className="min-w-full divide-y divide-gray-200">
+          <thead className="bg-gray-50">
+            <tr>
+              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/3">Category</th>
+              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/4">Budgeted ($)</th>
+              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/4">Actual ($)</th>
+              <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider w-1/6">Difference ($)</th>
+            </tr>
+          </thead>
+          <tbody className="bg-white divide-y divide-gray-200">
+            {items.map(item => {
+              const difference = (Number(item.actual) || 0) - (Number(item.budgeted) || 0);
+              const differenceColor = (isIncome ? difference >= 0 : difference <= 0) ? 'text-green-600' : 'text-red-600';
+
+              return (
+                <tr key={item.id} className="hover:bg-gray-50">
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    <input
+                      type="text"
+                      className="w-full bg-transparent border-none text-sm text-gray-900 focus:ring-0 focus:border-transparent"
+                      value={item.category}
+                      onChange={(e) => handleChange(item.id, 'category', e.target.value)}
+                    />
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    <input
+                      type="number"
+                      className="w-full bg-transparent border-none text-sm text-gray-900 focus:ring-0 focus:border-transparent"
+                      value={item.budgeted}
+                      onChange={(e) => handleChange(item.id, 'budgeted', e.target.value)}
+                    />
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap">
+                    <input
+                      type="number"
+                      className="w-full bg-transparent border-none text-sm text-gray-900 focus:ring-0 focus:border-transparent"
+                      value={item.actual}
+                      onChange={(e) => handleChange(item.id, 'actual', e.target.value)}
+                    />
+                  </td>
+                  <td className={`px-4 py-3 whitespace-nowrap text-right text-sm font-semibold ${differenceColor}`}>
+                    {formatCurrency(difference)}
+                  </td>
+                </tr>
+              );
+            })}
+            <tr className="bg-gray-100 font-bold">
+              <td className="px-4 py-3 text-sm text-gray-900 whitespace-nowrap">TOTAL {title.toUpperCase()}</td>
+              <td className="px-4 py-3 text-sm text-gray-900 whitespace-nowrap">{formatCurrency(totals.budgeted)}</td>
+              <td className="px-4 py-3 text-sm text-gray-900 whitespace-nowrap">{formatCurrency(totals.actual)}</td>
+              <td className={`px-4 py-3 text-right text-sm whitespace-nowrap ${isIncome ? (totals.actual - totals.budgeted >= 0 ? 'text-green-600' : 'text-red-600') : (totals.actual - totals.budgeted <= 0 ? 'text-green-600' : 'text-red-600')}`}>
+                {formatCurrency(totals.actual - totals.budgeted)}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <button
+        onClick={addItem}
+        className="mt-4 px-4 py-2 bg-gray-200 hover:bg-gray-300 rounded-lg text-gray-700 font-medium flex items-center space-x-2 transition-colors duration-200"
+      >
+        <PlusCircle size={20} />
+        <span>Add {title.slice(0, -1)} Item</span>
+      </button>
+    </div>
+  );
+}
